@@ -36,7 +36,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "autoprefixer": "^10.4.20",
     "embedded-postgres": "latest",
     "eslint": "^9",
