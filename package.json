@@ -39,7 +39,7 @@
     "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.20",
     "embedded-postgres": "latest",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "^16.2.0",
     "jsdom": "^27",
     "lighthouse": "^13",
