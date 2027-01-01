@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5",
-    "@fontsource-variable/space-grotesk": "^5",
+    "@fontsource-variable/space-grotesk": "^6",
     "drizzle-orm": "^0.45",
     "framer-motion": "^12",
     "gsap": "^3.15.1",
