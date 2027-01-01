@@ -1,50 +1,220 @@
 "use client";
-
-import { useLayoutEffect, useRef } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Github } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { Project } from "@/data/profile";
+import { ArrowUpRight, ArrowLeft, ArrowRight } from "lucide-react";
+import type { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { Project } from "@/data/content";
 
-gsap.registerPlugin(ScrollTrigger);
+const screenshotSizes: Record<string, [number, number]> = {
+  "/projects/flynget.png": [1890, 874],
+  "/projects/webtracker.png": [1891, 868],
+  "/projects/real-estate.png": [1357, 979],
+};
 
-const projectScreenshots = ["/projects/flynget.png", "/projects/webtracker.png", "/projects/real-estate.png"] as const;
-
-export function PinnedProjectCarousel({ projects }: { projects: readonly Project[] }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+export function Preview({ project: p }: { project: Project }) {
+  const [width, height] = screenshotSizes[p.image] ?? [1600, 900];
+  return (
+    <div className="project-slide__visual">
+      <div
+        className="project-browser"
+        style={{ "--shot-ratio": width / height } as React.CSSProperties}
+      >
+        <div className="bar" aria-hidden="true">● ● ●</div>
+        <div className="project-browser__screen">
+          <Image
+            width={width}
+            height={height}
+            unoptimized={p.image.startsWith("/api/")}
+            sizes="(max-width: 960px) 90vw, 880px"
+            src={p.image}
+            alt={p.title + " website screenshot"}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+export function PinnedProjectCarousel({ projects }: { projects: Project[] }) {
+  const [filter, set] = useState("All"),
+    [active, select] = useState(0);
+  const list = projects.filter(
+    (p) => filter === "All" || p.stack.includes(filter),
+  );
+  const section = useRef<HTMLElement>(null),
+    trigger = useRef<ScrollTrigger | null>(null);
   useLayoutEffect(() => {
-    const section = sectionRef.current; const track = trackRef.current;
-    if (!section || !track) return;
-    const media = gsap.matchMedia();
-    media.add("(min-width: 901px) and (prefers-reduced-motion: no-preference)", () => {
-      const distance = () => Math.max(0, track.scrollWidth - section.clientWidth);
-      const tween = gsap.to(track, {
-        x: () => -distance(),
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top top+=76",
-          end: () => `+=${distance()}`,
-          scrub: .45,
-          pin: true,
-          pinSpacing: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
+    const root = section.current!;
+    const track = root.querySelector<HTMLElement>(".project-track")!;
+    const query = matchMedia(
+      "(min-width: 1024px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)",
+    );
+    let stop: (() => void) | undefined;
+    let revision = 0;
+    const update = async () => {
+      const current = ++revision;
+      stop?.();
+      if (!query.matches || list.length < 2) return;
+      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (current !== revision) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const scope = gsap.context(() => {
+        const distance = () => track.scrollWidth - root.clientWidth;
+        const tween = gsap.to(track, {
+          x: () => -distance(),
+          ease: "none",
+          scrollTrigger: {
+            trigger: root,
+            pin: true,
+            start: "top 76px",
+            end: () => "+=" + distance(),
+            invalidateOnRefresh: true,
+            scrub: true,
+            onUpdate: (t) => select(Math.round(t.progress * (list.length - 1))),
+          },
+        });
+        trigger.current = tween.scrollTrigger!;
       });
-      return () => tween.kill();
-    });
-    return () => media.revert();
-  }, []);
-  return <>
-    <section id="projects" className="project-intro"><div className="project-intro__inner"><div><p className="kicker">04 / Selected work</p><h2 className="display-heading">Products with<br /><em>presence.</em></h2></div><p className="section-copy section-copy--short">A horizontal passage through three products across marketplaces, analytics, and mobile delivery.</p></div></section>
-    <section className="project-cinema" ref={sectionRef} aria-label="Selected projects carousel">
-      <div className="project-track" ref={trackRef}>{projects.map((project, index) => <article className={`project-slide project-slide--${index + 1}`} key={project.title}>
-      <div className="project-slide__visual"><div className="project-browser"><div className="project-browser__bar"><span /><span /><span /><small>{project.title}</small></div><div className="project-browser__screen"><Image src={projectScreenshots[index]} alt={`${project.title} website screenshot`} fill loading={index === 0 ? "eager" : "lazy"} unoptimized sizes="(max-width: 900px) 92vw, 46vw" /></div></div><span className="visual-index">0{index + 1} / 0{projects.length}</span><span className="visual-label">Authentic project view</span></div>
-      <div className="project-slide__copy"><p className="project-slide__counter">Project 0{index + 1} / 0{projects.length}</p><h3>{project.title}</h3><p>{project.description}</p>{project.bullets.length > 0 && <ul>{project.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>}<div className="tech-cloud">{project.stack.map((item) => <span key={item}>{item}</span>)}</div><div className="project-slide__links">{project.links.map((link, linkIndex) => <a className={linkIndex === 0 ? "magnetic-link magnetic-link--primary" : "magnetic-link"} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${project.title} ${link.label.toLowerCase()} (opens in a new tab)`} key={link.url}>{link.label === "Code" && <Github size={15} />}{link.label}<ArrowUpRight size={15} /></a>)}</div></div>
-      </article>)}</div><div className="project-cinema__hint"><span>Scroll to move through the work</span><span className="project-cinema__progress" style={{ width: `${100 / projects.length}%` }} /></div>
-    </section>
-  </>;
+      stop = () => {
+        scope.revert();
+        trigger.current = null;
+      };
+      ScrollTrigger.refresh();
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => {
+      revision++;
+      query.removeEventListener("change", update);
+      stop?.();
+    };
+  }, [filter, list.length]);
+  function go(i: number) {
+    const t = trigger.current;
+    if (t && i >= 0 && i < list.length)
+      window.scrollTo({
+        top: t.start + ((t.end - t.start) * i) / (list.length - 1),
+        behavior: "smooth",
+      });
+  }
+  return (
+    <>
+      <section id="projects" className="wrap pad">
+        <p className="label">04 / Selected work</p>
+        <h2>
+          Project <em>index.</em>
+        </h2>
+        <div className="filters">
+          {[
+            "All",
+            ...new Set(
+              projects
+                .flatMap((p) => p.stack)
+                .filter((t) =>
+                  [
+                    "Next.js",
+                    "React",
+                    "Node.js",
+                    "TypeScript",
+                    "React Native/Expo",
+                  ].includes(t),
+                ),
+            ),
+          ].map((t) => (
+            <button
+              key={t}
+              aria-pressed={t === filter}
+              onClick={() => {
+                select(0);
+                set(t);
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section
+        className={"project-cinema " + (list.length > 1 ? "multi" : "")}
+        aria-label="Project showcase"
+        ref={section}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") go(active + 1);
+          if (e.key === "ArrowLeft") go(active - 1);
+        }}
+      >
+        <div className="project-track">
+          {list.map((p, i) => (
+            <article
+              key={p.slug}
+              className="project-slide"
+              onFocus={() => {
+                if (trigger.current && i !== active) {
+                  section.current!.scrollLeft = 0;
+                  go(i);
+                }
+              }}
+            >
+              <Preview project={p} />
+              <div className="project-slide__copy">
+                <small>
+                  0{i + 1} / {p.category}
+                </small>
+                <h3>{p.title}</h3>
+                <p>{p.description}</p>
+                <ul>
+                  {p.bullets.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+                <div className="tech-cloud tags">
+                  {p.stack.map((v) => (
+                    <span key={v}>{v}</span>
+                  ))}
+                </div>
+                <div className="project-slide__links links">
+                  <a className="btn magnetic-link" href={"/projects/" + p.slug}>
+                    Case study <ArrowUpRight size={16} />
+                  </a>
+                  {p.links.map((l) => (
+                    <a
+                      key={l.url}
+                      href={l.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {l.label} ↗
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="project-cinema__hint">
+          <button
+            aria-label="Previous project"
+            disabled={!active}
+            onClick={() => go(active - 1)}
+          >
+            <ArrowLeft />
+          </button>
+          <progress
+            max={Math.max(1, list.length)}
+            value={active + 1}
+            aria-label="Current project"
+          />
+          <button
+            aria-label="Next project"
+            disabled={active === list.length - 1}
+            onClick={() => go(active + 1)}
+          >
+            <ArrowRight />
+          </button>
+        </div>
+      </section>
+    </>
+  );
 }

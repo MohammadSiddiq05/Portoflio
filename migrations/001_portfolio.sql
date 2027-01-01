@@ -1,0 +1,10 @@
+create table portfolio (id integer primary key check(id=1),version integer not null default 0,body jsonb);
+insert into portfolio(id) values (1);
+create table admin_session (digest text primary key, expires timestamptz not null, step bigint unique not null);
+create table audit (id bigint generated always as identity primary key, action text not null, created timestamptz default now());
+create table messages (id uuid primary key,name text not null,email text not null,message text not null,created timestamptz default now(),delivered boolean default false);
+create index inbox on messages(created desc);
+create table media (id uuid primary key,mime text not null,bytes bytea not null);
+create table quota (bucket text primary key,hits int not null,expires timestamptz not null);
+create index cleanup on quota(expires);
+create table traffic(day date default current_date, path text, views bigint default 1, primary key(day,path));

@@ -1,2 +1,15 @@
-import type { MetadataRoute } from "next";
-export default function sitemap(): MetadataRoute.Sitemap { return [{ url: "https://example.com", lastModified: new Date() }]; }
+import { getPublic } from "@/server/content";
+export const revalidate = 300;
+export default async function sitemap() {
+  const { projects, posts } = await getPublic();
+  return [
+    "",
+    "/notes",
+    ...projects.map((p) => "/projects/" + p.slug),
+    ...posts.map((p) => "/notes/" + p.slug),
+  ].map((path) => ({
+    url:
+      (process.env.SITE_URL || "https://siddiq-portfolio-gamma.vercel.app") +
+      path,
+  }));
+}

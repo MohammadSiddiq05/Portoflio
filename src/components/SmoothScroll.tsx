@@ -10,19 +10,27 @@ gsap.registerPlugin(ScrollTrigger);
 export function SmoothScroll() {
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({
-      lerp: .14,
-      smoothWheel: true,
-      wheelMultiplier: .92,
-      syncTouch: false,
-      autoRaf: false,
-    });
-    const onScroll = () => ScrollTrigger.update();
-    lenis.on("scroll", onScroll);
-    let frame = 0;
-    const raf = (time: number) => { lenis.raf(time); frame = requestAnimationFrame(raf); };
-    frame = requestAnimationFrame(raf);
-    return () => { cancelAnimationFrame(frame); lenis.off("scroll", onScroll); lenis.destroy(); };
+    const media = gsap.matchMedia();
+    media.add(
+      "(pointer:fine) and (prefers-reduced-motion:no-preference)",
+      () => {
+        const lenis = new Lenis({
+          lerp: 0.18,
+          anchors: true,
+          autoRaf: false,
+          prevent: () => !!document.querySelector("dialog[open]"),
+        });
+        const tick = (t: number) => lenis.raf(t * 1000);
+        const update = () => ScrollTrigger.update();
+        lenis.on("scroll", update);
+        gsap.ticker.add(tick);
+        return () => {
+          gsap.ticker.remove(tick);
+          lenis.destroy();
+        };
+      },
+    );
+    return () => media.revert();
   }, []);
   return null;
 }

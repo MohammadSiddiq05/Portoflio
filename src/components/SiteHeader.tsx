@@ -1,34 +1,187 @@
 "use client";
-
-import { Menu, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { navigation, profile } from "@/data/profile";
+import { ArrowUpRight, Command, Menu, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
-
-export function SiteHeader() {
-  const [open, setOpen] = useState(false);
-  const navRef = useRef<HTMLElement>(null);
+import { navigation } from "@/data/profile";
+export function SiteHeader({
+  resume,
+  home = false,
+}: {
+  resume: string;
+  home?: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [search, setSearch] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [active, setActive] = useState("");
+  const prefix = home ? "" : "/";
+  const links = navigation.map((label) => ({
+    label,
+    href: prefix + "#" + label.toLowerCase(),
+  }));
+  const items = [
+    ...links,
+    { label: "Engineering notes", href: "/notes" },
+    { label: "Download resume", href: resume },
+  ].filter((i) => i.label.toLowerCase().includes(search.toLowerCase()));
+  function show(m: boolean) {
+    setMenu(m);
+    setSearch("");
+    dialog.current?.showModal();
+    if (!m) dialog.current?.querySelector("input")?.focus();
+  }
   useEffect(() => {
-    const sections = navigation.map((item) => document.getElementById(item.toLowerCase())).filter((section): section is HTMLElement => Boolean(section));
-    const links = Array.from(navRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      if (window.scrollY < 100) { links.forEach((link) => { link.classList.remove("is-active"); link.removeAttribute("aria-current"); }); return; }
-      const trigger = window.innerHeight * .33;
-      let current = "";
-      sections.forEach((section) => {
-        if (section.getBoundingClientRect().top <= trigger) current = section.id;
-      });
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) current = "contact";
-      links.forEach((link) => {
-        const isActive = link.getAttribute("href") === `#${current}`;
-        link.classList.toggle("is-active", isActive);
-        if (isActive) link.setAttribute("aria-current", "location"); else link.removeAttribute("aria-current");
-      });
+    const shortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (dialog.current?.open) dialog.current.close();
+        else show(false);
+      }
     };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update(); window.addEventListener("scroll", schedule, { passive: true }); window.addEventListener("resize", schedule, { passive: true }); return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); };
+    document.addEventListener("keydown", shortcut);
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>("main > section[id]"),
+    );
+    let tops: number[] = [],
+      height = 0;
+    const fill = document.querySelector<HTMLElement>(".progress");
+    let prev = -2;
+    function scroll() {
+      const y = window.scrollY;
+      const i =
+        y >= height - 2
+          ? sections.length - 1
+          : tops.filter((t) => t <= y).length - 1;
+      if (prev !== i) {
+        prev = i;
+        setActive(sections[i]?.id ?? "");
+      }
+      if (fill)
+        fill.style.transform = "scaleX(" + Math.min(1, y / height) + ")";
+    }
+    function refresh() {
+      tops = sections.map(
+        (s) =>
+          s.getBoundingClientRect().top + window.scrollY - innerHeight * 0.33,
+      );
+      height = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      scroll();
+    }
+    const ro = new ResizeObserver(refresh);
+    ro.observe(document.body);
+    refresh();
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", refresh);
+    return () => {
+      document.removeEventListener("keydown", shortcut);
+      ro.disconnect();
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("resize", refresh);
+    };
   }, []);
-  return <header className="creative-header"><a className="creative-header__brand" href="#top">MS<span>.</span></a><nav ref={navRef} className="creative-header__nav" aria-label="Primary navigation">{navigation.map((item) => <a href={`#${item.toLowerCase()}`} key={item}>{item}</a>)}</nav><div className="creative-header__tools"><ThemeToggle /><button className="menu-button" onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>{open ? <X size={18} /> : <Menu size={18} />}</button></div>{open && <div className="menu-panel"><p className="kicker">Navigation / {profile.title}</p>{navigation.map((item, index) => <a href={`#${item.toLowerCase()}`} onClick={() => setOpen(false)} key={item}><span>0{index + 1}</span>{item}</a>)}</div>}</header>;
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header>
+        <div className="wrap nav">
+          <a
+            href={prefix + "#top"}
+            className="logo"
+            aria-label="MS. Siddiq Shah home"
+          >
+            MS<span>.</span>
+          </a>
+          <nav aria-label="Primary">
+            {links.slice(0, -1).map((i) => (
+              <a
+                key={i.label}
+                href={i.href}
+                aria-current={
+                  active === i.label.toLowerCase() ? "location" : undefined
+                }
+              >
+                {i.label}
+              </a>
+            ))}
+            <Link href="/notes">Notes</Link>
+          </nav>
+          <div className="tools">
+            <button
+              className="command"
+              aria-label="Command palette (Ctrl or Cmd + K)"
+              onClick={() => show(false)}
+            >
+              <Command size={14} /> K
+            </button>
+            <ThemeToggle />
+            <a
+              className="talk"
+              href={prefix + "#contact"}
+              aria-current={active === "contact" ? "location" : undefined}
+            >
+              Let’s talk <ArrowUpRight size={17} />
+            </a>
+            <button
+              className="menu"
+              aria-label="Open menu"
+              onClick={() => show(true)}
+            >
+              <Menu />
+            </button>
+          </div>
+        </div>
+        <div className="progress" />
+      </header>
+      <dialog
+        ref={dialog}
+        aria-label={menu ? "Navigation" : "Command palette"}
+        data-lenis-prevent
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current?.close();
+        }}
+      >
+        <div className="palette">
+          <div className="between">
+            <b>{menu ? "Menu" : "Jump to"}</b>
+            <button aria-label="Close" onClick={() => dialog.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <input
+            aria-label="Search pages"
+            placeholder="Search sections or resume"
+            value={search}
+            ref={(el) => {
+              if (
+                el &&
+                dialog.current?.open &&
+                document.activeElement === document.body
+              )
+                el.focus();
+            }}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter")
+                dialog.current?.querySelector("a")?.click();
+            }}
+          />
+          {!items.length && <p>No matching sections</p>}
+          {items.map((i) => (
+            <a
+              key={i.label}
+              href={i.href}
+              download={i.href === resume}
+              onClick={() => dialog.current?.close()}
+            >
+              {i.label}
+              <ArrowUpRight size={18} />
+            </a>
+          ))}
+        </div>
+      </dialog>
+    </>
+  );
 }
