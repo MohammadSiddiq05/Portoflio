@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { GithubFeed } from "@/components/GithubFeed";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -260,6 +262,48 @@ export default async function Home() {
             </div>
           </div>
         </section>
+        <section id="lab" className="wrap pad lab-feature">
+          <div>
+            <span className="label">Interactive / 06 experiments</span>
+            <h2>
+              Engineering <em>Lab.</em>
+            </h2>
+            <p>
+              Take a server offline, follow a request or inspect a vector
+              search. Each experiment runs in your browser with simulated data.
+            </p>
+            <div className="links">
+              <Link prefetch={false} href="/lab" className="btn">
+                Open lab ↗
+              </Link>
+              <Link href="/recruiter">Recruiter view ↗</Link>
+            </div>
+          </div>
+          <div className="trace-art">
+            {[
+              "Load balancing",
+              "Redis cache",
+              "Rate limiting",
+              "API lifecycle",
+              "Database index",
+              "AI retrieval",
+            ].map((name, i) => (
+              <a href={"/lab#demo-" + (i + 1)} key={name}>
+                <span>0{i + 1}</span>
+                {name} ↗
+              </a>
+            ))}
+          </div>
+        </section>
+        <Suspense
+          fallback={
+            <a className="wrap block" href={p.github}>
+              GitHub ↗
+            </a>
+          }
+        >
+          <GithubFeed />
+        </Suspense>
         {posts.length > 0 && (
           <section className="wrap pad">
             <h2>

@@ -17,6 +17,16 @@ Open http://localhost:3000. Stop the server with Ctrl+C. If you set `SITE_URL`, 
 
 The seed is in src/data/profile.ts and src/data/content.ts. The seed has the existing portrait, resume, screenshots, project links, work history and training. No articles are seeded. Once a content revision is saved in PostgreSQL it takes precedence over the seed. Edit public copy using /admin.
 
+## Explore the portfolio
+
+Use Ctrl/Cmd + K or the mobile menu to search pages, projects, resume, contact, theme and the configured assistant. Arrow keys move focus, Enter opens an item and Escape closes the dialog.
+
+- `/lab` includes six browser simulations with adjustable inputs. All measurements are illustrative. `/lab#demo-6` inspects a local word-vector retrieval pipeline without sending text to a model.
+- `/recruiter` presents the public profile, projects, training and download links in a compact format.
+- `/terminal` supports help, history with ↑/↓, Tab completion for a unique prefix and clear. It only displays public data.
+- On the homepage, expand technology connections or inspect public GitHub activity. Project pages separate documented implementation from proposals and show conceptual relationships.
+- Ask Siddiq AI remembers the previous verified topic for follow-ups. Choose EN or Urdu. Some technical excerpts remain in English. Optional browser dictation asks for consent before recording and leaves the text editable.
+
 ## Database and admin
 
 Use a separate empty PostgreSQL database per environment. Set DATABASE_URL to a TLS-enabled pooled URL and MIGRATION_URL to a direct connection with DDL rights in a trusted migration job. Run `npm run migrate` with those variables exported, or `node --env-file=.env.local scripts/migrate.mjs` locally. The script uses a transaction, advisory lock and ordered SQL ledger. Never expose the migration credential to the web service. Grant runtime schema usage and only the needed rights described in docs/architecture.md.
@@ -40,6 +50,6 @@ Docker Compose is for isolated local evaluation. Create .env with a random URL-s
 
 ## Verification
 
-Run npm run lint, npm run typecheck, npm test and npm run build sequentially. Then run node scripts/integration.mjs with local loopback access. The test owns a disposable database and picks free ports. Run it separately from other Next.js instances sharing the build cache. With the built site running on 127.0.0.1:3000, run npm run qa:browser, node scripts/qa-project-carousel.mjs, node scripts/scroll.mjs and node scripts/lab.mjs. Install Playwright Chromium on Linux. Windows browser checks use installed Chrome. Artifacts go to artifacts/ and screenshots/after/projects. Earlier capture and profiling scripts are historical. CI checks builds and tests. Production release remains with the existing Vercel integration.
+Run npm run lint, npm run typecheck, npm test and npm run build sequentially. Then run node scripts/integration.mjs with local loopback access. The test owns a disposable database and picks free ports. Run it separately from other Next.js instances sharing the build cache. With the built site running on 127.0.0.1:3000, run npm run qa:browser, node scripts/qa-project-carousel.mjs, node scripts/scroll.mjs and node scripts/lab.mjs. Add --desktop to the last command for desktop Lighthouse. Install Playwright Chromium on Linux. Windows browser checks use installed Chrome. Artifacts go to artifacts/ and screenshots/after/projects. Earlier capture and profiling scripts are historical. CI checks builds and tests. Production release remains with the existing Vercel integration.
 
 See [architecture](docs/architecture.md) and [implementation checklist](docs/roadmap.md).

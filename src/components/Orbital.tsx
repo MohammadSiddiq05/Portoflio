@@ -31,14 +31,32 @@ export function Orbital() {
         const back = el.querySelector<HTMLElement>(".backring")!;
         const geometry = new T.TorusGeometry(0.88, 0.039, 24, 180);
         const material = new T.ShaderMaterial({
-          uniforms: { light: { value: new T.Vector2() } },
+          uniforms: { phase: { value: 0 }, light: { value: new T.Vector2() } },
           vertexShader: `varying vec3 n;varying vec3 p;void main(){n=normalMatrix*normal;p=(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(p,1.);}`,
-          fragmentShader: `uniform vec2 light;varying vec3 n;varying vec3 p;
+          fragmentShader: `uniform float phase;uniform vec2 light;varying vec3 n;varying vec3 p;
  void main(){if(p.z < -4.)discard;vec3 r=reflect(vec3(0.,0.,-1.),normalize(n));float a=dot(r,normalize(vec3(.4+light.x,.6+light.y,.3)))+.15*p.x;
- vec3 c=mix(vec3(.08,.038,.085),vec3(.85,.32,.14),smoothstep(-.6,.5,a));c+=vec3(.55,.67,.95)*pow(abs(r.y),4.)+vec3(1.,.9,.62)*pow(max(a,0.),12.);c+=vec3(.95,.84,.68)*smoothstep(.81,1.,sin(a*8.))*.55;gl_FragColor=vec4(c,1.);}`,
+ vec3 c=mix(vec3(.08,.038,.085),vec3(.85,.32,.14),smoothstep(-.6,.5,a));c+=vec3(.55,.67,.95)*pow(abs(r.y),4.)+vec3(1.,.9,.62)*pow(max(a,0.),12.);c+=vec3(.95,.84,.68)*smoothstep(.81,1.,sin(a*8.))*.55;float streak=sin(phase+p.x*4.+p.y*3.);c+=vec3(.38,.23,.08)*pow(max(0.,streak),10.);gl_FragColor=vec4(c,1.);}`,
         });
         const torus = new T.Mesh(geometry, material);
-        scene.add(torus);
+        const dust = new T.BufferGeometry();
+        const positions = [];
+        for (let i = 0; i < 96; i++) {
+          const angle = i * 2.39996,
+            r = 0.77 + (0.2 * (i % 13)) / 13;
+          positions.push(Math.cos(angle) * r, Math.sin(angle) * r, 0);
+        }
+        dust.setAttribute(
+          "position",
+          new T.Float32BufferAttribute(positions, 3),
+        );
+        const glow = new T.PointsMaterial({
+          color: 0xff9b72,
+          size: 2,
+          transparent: true,
+          opacity: 0.66,
+        });
+        const halo = new T.Points(dust, glow);
+        scene.add(torus, halo);
         let x = 0,
           y = 0,
           t = 0,
@@ -64,8 +82,17 @@ export function Orbital() {
           last = now;
           t = now * 0.0005;
           material.uniforms.light.value.lerp({ x, y }, 0.09);
+          const focus = material.uniforms.light.value;
+          const depth = Math.min(1, Math.max(0, scrollY / innerHeight));
+          material.uniforms.phase.value = t * 1.45 + depth * 4;
+          halo.rotation.z = t * 0.08 + depth * 0.4;
+          halo.position.set(focus.x * 0.05, focus.y * 0.05, 0);
+          halo.scale.setScalar(1 - depth * 0.06);
           torus.rotation.set(
-            -1.25 + 0.07 * Math.sin(t) + material.uniforms.light.value.y * 0.12,
+            -1.25 +
+              0.065 * Math.sin(t) +
+              depth * 0.06 +
+              material.uniforms.light.value.y * 0.12,
             0,
             0,
             "ZXY",
@@ -74,7 +101,7 @@ export function Orbital() {
             0.38 +
             0.05 * Math.sin(t) +
             material.uniforms.light.value.x * 0.14 +
-            (window.scrollY / innerHeight) * 0.35;
+            depth * 0.35;
           back.style.transform =
             "rotate(" +
             -torus.rotation.z +
@@ -110,7 +137,11 @@ export function Orbital() {
           ro.disconnect();
           document.removeEventListener("visibilitychange", run);
           window.removeEventListener("pointermove", move);
+          dust.dispose();
+          glow.dispose();
           geometry.dispose();
+          el.style.removeProperty("--mx");
+          el.style.removeProperty("--my");
           material.dispose();
           gl.dispose();
           back.style.removeProperty("transform");

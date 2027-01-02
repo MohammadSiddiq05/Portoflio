@@ -26,9 +26,16 @@ export function CinematicSections() {
           { yPercent: 16, rotate: 5, scale: 0.86, ease: "none" },
           0,
         );
+      hero
+        .to(
+          ".hero-scene h1 b",
+          { yPercent: -12, stagger: 0.045, duration: 0.32, ease: "none" },
+          0,
+        )
+        .to(".portrait img", { scale: 1.07, duration: 0.5, ease: "none" }, 0);
       gsap.utils
         .toArray<HTMLElement>(
-          ".about-grid article,.timeline-item,.education-block,h2,#contact form",
+          ".about-grid article,.timeline-item,.education-block,main h2,#contact form",
         )
         .forEach((el, i) =>
           gsap.from(el, {

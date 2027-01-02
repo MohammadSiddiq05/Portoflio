@@ -1,6 +1,8 @@
 import { launch } from "chrome-launcher";
 import lighthouse from "lighthouse";
 import { writeFile, mkdir } from "node:fs/promises";
+import desktopConfig from "lighthouse/core/config/desktop-config.js";
+const desktop = process.argv.includes("--desktop");
 const chrome = await launch({
   chromeFlags: ["--headless=new", "--no-first-run"],
 });
@@ -12,9 +14,13 @@ try {
       output: "html",
       onlyCategories: ["performance", "accessibility", "best-practices", "seo"],
     },
+    desktop ? desktopConfig : undefined,
   );
   await mkdir("artifacts", { recursive: true });
-  await writeFile("artifacts/lighthouse.html", result.report);
+  await writeFile(
+    desktop ? "artifacts/desktop.html" : "artifacts/mobile.html",
+    result.report,
+  );
   const lhr = result.lhr;
   console.log(
     Object.fromEntries(

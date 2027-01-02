@@ -24,3 +24,22 @@ The public deployment and main branch share the same three projects, portrait an
 - Initial mobile Lighthouse run scored 59 performance and 100 each for accessibility, best practices and SEO. Prioritized the portrait, deferred desktop motion libraries, added lightweight CSS mobile transitions and corrected the accessible brand name. Final benchmark rerun deferred for delivery.
 - Updated the integration runner to use dynamic loopback ports and PostgreSQL's own Windows control utility after the first test runner did not exit cleanly. Added replay, malformed upload, image format and dimensions, and persisted URL assertions.
 - Final isolated test decoded the 1891 × 868 WebP, verified its saved URL, rejected replay and malformed uploads, and shut down cleanly. No production rollout or paid service activation.
+
+## Interactive portfolio delivery
+
+- [x] A · Six simulations, case study diagrams and recruiter view.
+- [x] B · Source-aware follow-ups, English and Urdu excerpts, opt-in voice, terminal and cached GitHub feed.
+- [x] C · Adaptive shader halo, technology connections and expanded keyboard palette.
+- [x] D · Production build (19 pages), ESLint, strict TypeScript and 15 Vitest tests passed. Seven provider tests passed after adjusting ranking instructions. Chrome verified keyboard navigation, mobile case studies, the six demos, recruiter download link, history, skills map, hero, GitHub events and a live Gemini response. Browser speech permission was not exercised.
+- Release via the existing main branch integration. Verify the remote hash and Vercel production status after pushing. No migrations or environment changes are needed for this update.
+
+### Local production homepage · Lighthouse
+
+Scores are single lab measurements, not field data.
+
+| Profile | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 65 | 100 | 100 | 100 | 2.55 s | 0.0033 | 4431 ms |
+| Desktop | 65 | 100 | 100 | 100 | 0.65 s | 0.0017 | 1795 ms |
+
+Main-thread blocking remains the main performance limitation.

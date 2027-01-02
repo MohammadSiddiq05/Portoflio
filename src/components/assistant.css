@@ -259,3 +259,63 @@ dialog.ai-chat {
     font-size: 17px;
   }
 }
+.ai-top select {
+  width: auto;
+  padding: 5px;
+  font-size: 13px;
+}
+.ai-next {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ai-next > * {
+  border: 1px solid var(--line);
+  color: var(--a);
+  padding: 6px 10px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+.ai-bottom span button {
+  background: var(--bg);
+  color: var(--a);
+}
+.ai-bottom span {
+  position: relative;
+}
+.ai-bottom span small {
+  position: absolute;
+  bottom: 100%;
+  background: var(--panel);
+  width: 145px;
+  padding: 6px;
+}
+@media (max-width: 420px) {
+  .ai-top .ai-avatar {
+    display: none;
+  }
+  .ai-top strong {
+    font-size: 15px;
+  }
+  .ai-top {
+    gap: 1px;
+    padding-inline: 6px;
+  }
+}
+/* Reserve space for the fixed launcher when the assistant is enabled. */
+body:has(.ai-launch) footer {
+  padding-bottom: 90px;
+}
+@media (min-width: 901px) {
+  body:has(.ai-launch) .hero-foot {
+    padding-right: max(0px, 206px - (100vw - 100%) / 2);
+  }
+  body:has(.ai-launch) .bench-row {
+    padding-right: 96px;
+  }
+}
+@media (max-width: 900px) {
+  body:has(.ai-launch) .hero-foot {
+    margin-bottom: 72px;
+  }
+}

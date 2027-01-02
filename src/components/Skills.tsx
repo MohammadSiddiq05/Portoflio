@@ -11,6 +11,22 @@ export function Skills({
   projects: { slug: string; title: string; stack: string[] }[];
 }) {
   const [filter, set] = useState("All");
+  const [node, select] = useState(0);
+  const current = skills[node];
+  const descriptions: Record<string, string> = {
+    "Frontend engineering":
+      "From the browser to native screens, these libraries shape how people interact with a product.",
+    "Backend engineering":
+      "Request handling, service logic and live connections.",
+    Databases: "Persistent records and the tools used to query them.",
+    "DevOps & Cloud":
+      "Packaging, continuous delivery and runtime environments.",
+    "Software architecture":
+      "How services communicate and divide responsibility.",
+    "AI & machine learning": "Learning how models and agents use information.",
+    "Application & AI security":
+      "Exploring permissions and boundaries for agents and tools.",
+  };
   function matches(a: string, b: string) {
     return (
       a === b ||
@@ -20,6 +36,58 @@ export function Skills({
   }
   return (
     <>
+      {current && (
+        <details className="universe">
+          <summary>
+            Explore technology connections <span>＋</span>
+          </summary>
+          <div className="skill-map">
+            <div className="lab-tabs">
+              {skills.map((s, i) => (
+                <button
+                  key={s.group}
+                  aria-pressed={i === node}
+                  onClick={() => select(i)}
+                >
+                  {s.group}
+                </button>
+              ))}
+            </div>
+            <div className="map-info" aria-live="polite">
+              <h3>{current.group}</h3>
+              <p>
+                {descriptions[current.group] ||
+                  "Tools in my development workflow."}
+              </p>
+              <div className="branches">
+                {current.items.map((item) => {
+                  const linked = projects.filter((p) =>
+                    p.stack.some(
+                      (t) =>
+                        matches(item, t) ||
+                        (item === "Real-time messaging" && t === "Socket.IO") ||
+                        (item === "React.js" && t === "React"),
+                    ),
+                  );
+                  return (
+                    <div key={item}>
+                      <b>{item}</b>
+                      <small>
+                        {work.includes(item) ? "Professional" : current.status}
+                      </small>
+                      {linked.map((p) => (
+                        <a href={"/projects/" + p.slug} key={p.slug}>
+                          {p.title} ↗
+                        </a>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </details>
+      )}
       <div className="filters">
         {["All", "Professional", "Practice", "Learning"].map((f) => (
           <button key={f} aria-pressed={filter === f} onClick={() => set(f)}>

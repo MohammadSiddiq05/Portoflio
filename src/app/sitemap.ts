@@ -5,6 +5,9 @@ export default async function sitemap() {
   return [
     "",
     "/notes",
+    "/lab",
+    "/recruiter",
+    "/terminal",
     ...projects.map((p) => "/projects/" + p.slug),
     ...posts.map((p) => "/notes/" + p.slug),
   ].map((path) => ({

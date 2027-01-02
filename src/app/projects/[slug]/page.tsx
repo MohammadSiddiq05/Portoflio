@@ -67,13 +67,16 @@ export default async function Page(props: Props) {
           ))}
         </div>
         <h2>System architecture</h2>
-        <Diagram layers={[s.client, s.api, s.data]} />
+        <Diagram
+          slug={p.slug}
+          layers={[s.client, s.api, s.data, s.access, s.deployment]}
+        />
         {[
           ["Engineering tradeoffs", s.decision],
-          ["Access & security", s.access],
-          ["Deployment", s.deployment],
+          ["Security considerations", s.access],
+          ["Deployment context", s.deployment],
           ["Limitations", s.limits],
-          ["Next steps", s.next],
+          ["Proposed next steps", s.next],
         ].map(([h, v]) => (
           <section key={h}>
             <h2>{h}</h2>

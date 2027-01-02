@@ -13,6 +13,7 @@ import {
   Code2,
 } from "lucide-react";
 import "./assistant.css";
+import { Dictation } from "./Dictation";
 
 type Passage = { text: string; href: string; fallback?: string };
 type Turn = { question: string; passages: Passage[]; error?: string };
@@ -40,7 +41,7 @@ function Reply({
 }) {
   const sources = Array.from(new Set(passages.map((p) => p.href)));
   return (
-    <div className="ai-bubble">
+    <div className="ai-bubble" dir="auto">
       {passages[0].fallback && (
         <p role="status">
           {passages[0].fallback === "limit"
@@ -68,11 +69,13 @@ function Reply({
               </a>
             </h3>
             {lines.length === 1 ? (
-              <p>{lines[0]}</p>
+              <p dir="auto">{lines[0]}</p>
             ) : (
               <ul>
                 {lines.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i} dir="auto">
+                    {line}
+                  </li>
                 ))}
               </ul>
             )}
@@ -91,6 +94,12 @@ export function Extras({ assistant }: { assistant?: string }) {
   const active = useRef<AbortController | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
+  const [language, lang] = useState("en");
+  const [voice, resetVoice] = useState(0);
+  const source = turns.at(-1)?.passages[0]?.href;
+  const follow = source?.startsWith("/projects/")
+    ? ["What technologies does it use?", "How was it deployed?"]
+    : ["What is on his resume?", "Which projects use PostgreSQL?"];
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -115,6 +124,7 @@ export function Extras({ assistant }: { assistant?: string }) {
     if (active.current || question.length < 3) return;
     const request = new AbortController();
     active.current = request;
+    resetVoice((v) => v + 1);
     setBusy(true);
     setDraft("");
     input.current?.focus();
@@ -129,7 +139,7 @@ export function Extras({ assistant }: { assistant?: string }) {
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, source, language }),
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
       });
       if (response.status === 429) {
@@ -171,6 +181,7 @@ export function Extras({ assistant }: { assistant?: string }) {
     active.current?.abort();
     active.current = null;
     setTurns([]);
+    resetVoice((v) => v + 1);
     setDraft("");
     setBusy(false);
     input.current?.focus();
@@ -201,10 +212,18 @@ export function Extras({ assistant }: { assistant?: string }) {
             <strong>Ask Siddiq AI</strong>
             <small>Portfolio assistant</small>
           </div>
+          <select
+            aria-label="Answer language"
+            value={language}
+            onChange={(e) => lang(e.target.value)}
+          >
+            <option value="en">EN</option>
+            <option value="ur">اردو</option>
+          </select>
           <button
             aria-label="Clear conversation"
             title="Clear conversation"
-            disabled={!turns.length && !draft}
+
             onClick={clear}
           >
             <Trash2 size={18} />
@@ -233,7 +252,9 @@ export function Extras({ assistant }: { assistant?: string }) {
           )}
           {turns.map(({ question, passages, error }, i) => (
             <div key={i}>
-              <p className="ai-question">{question}</p>
+              <p className="ai-question" dir="auto">
+                {question}
+              </p>
               <div className="ai-answer">
                 <Avatar />
                 <div>
@@ -257,6 +278,18 @@ export function Extras({ assistant }: { assistant?: string }) {
               </div>
             </div>
           ))}
+          {!busy && turns.length > 0 && (
+            <div className="ai-next">
+              {follow.map((q) => (
+                <button key={q} onClick={() => send(q)}>
+                  {q}
+                </button>
+              ))}
+              <a onClick={close} href="/recruiter">
+                Recruiter overview & resume ↗
+              </a>
+            </div>
+          )}
         </div>
         <div className="ai-bottom">
           <form
@@ -265,6 +298,7 @@ export function Extras({ assistant }: { assistant?: string }) {
               void send(draft);
             }}
           >
+            <Dictation key={voice} language={language} onText={setDraft} />
             <textarea
               ref={input}
               rows={1}

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/space-grotesk/index.css";
 import "@fontsource-variable/manrope/index.css";
 import "./globals.css";
+import "./studio.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
